@@ -165,14 +165,12 @@ class ActivityVideoProcessor(VideoProcessorBase):
 
             try:
 
-                # Convert browser video to OpenCV format.
                 image = frame.to_ndarray(format="bgr24")
 
                 timestamp_ms = (
                     time.monotonic_ns() // 1_000_000
                 )
 
-                # Activity recognition.
                 (
                     result_frame,
                     activity,
@@ -186,16 +184,12 @@ class ActivityVideoProcessor(VideoProcessorBase):
                     timestamp_ms
                 )
 
-                # Posture monitoring.
                 posture, tilt = get_posture_status(
                     landmarks,
                     activity
                 )
 
-                # --------------------------------------
-                # COMPACT PREDICTION PANEL
-                # --------------------------------------
-
+                # Prediction panel
                 panel_width = min(
                     390,
                     max(100, result_frame.shape[1] - 20)
@@ -203,7 +197,6 @@ class ActivityVideoProcessor(VideoProcessorBase):
 
                 panel_height = 105
 
-                # Small background panel.
                 cv2.rectangle(
                     result_frame,
                     (10, 10),
@@ -212,7 +205,7 @@ class ActivityVideoProcessor(VideoProcessorBase):
                     -1
                 )
 
-                # Activity.
+                # Activity
                 cv2.putText(
                     result_frame,
                     f"Activity: {str(activity).upper()}",
@@ -223,7 +216,7 @@ class ActivityVideoProcessor(VideoProcessorBase):
                     2
                 )
 
-                # Confidence.
+                # Confidence
                 cv2.putText(
                     result_frame,
                     f"Confidence: {float(confidence):.1%}",
@@ -234,7 +227,7 @@ class ActivityVideoProcessor(VideoProcessorBase):
                     2
                 )
 
-                # Posture.
+                # Posture
                 cv2.putText(
                     result_frame,
                     f"Posture: {str(posture)}",
@@ -245,7 +238,7 @@ class ActivityVideoProcessor(VideoProcessorBase):
                     2
                 )
 
-                # Torso tilt at bottom-left.
+                # Torso tilt
                 if tilt is not None:
 
                     cv2.putText(
@@ -356,20 +349,11 @@ if page == "Dashboard":
 
         c1, c2, c3 = st.columns(3)
 
-        c1.metric(
-            "Dataset Samples",
-            f"{len(df):,}"
-        )
+        c1.metric("Dataset Samples", f"{len(df):,}")
 
-        c2.metric(
-            "Activity Classes",
-            df["activity"].nunique()
-        )
+        c2.metric("Activity Classes", df["activity"].nunique())
 
-        c3.metric(
-            "Model Features",
-            10
-        )
+        c3.metric("Model Features", 10)
 
         st.divider()
 
@@ -480,11 +464,25 @@ elif page == "Live Activity Detection":
 
         webrtc_streamer(
             key="human-activity-recognition",
+
             video_processor_factory=ActivityVideoProcessor,
+
             media_stream_constraints={
                 "video": True,
                 "audio": False
             },
+
+            # STUN configuration for cloud webcam connection
+            rtc_configuration={
+                "iceServers": [
+                    {
+                        "urls": [
+                            "stun:stun.l.google.com:19302"
+                        ]
+                    }
+                ]
+            },
+
             async_processing=True
         )
 
